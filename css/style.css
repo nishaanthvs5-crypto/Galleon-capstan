@@ -437,3 +437,128 @@ html, body {
   margin-top: 18px;
 }
 
+/* ==================== BUTTONS ==================== */
+.btn {
+  appearance: none;
+  border: 2px solid var(--brass);
+  border-radius: 12px;
+  padding: 11px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--parchment);
+  background: linear-gradient(180deg, #6e4323, #422612);
+  box-shadow: 0 4px 0 #211107, 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 180, 0.28);
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #211107, 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ffda58, #d18d12);
+  border-color: #fff2aa;
+  color: #2c1604;
+  box-shadow: 0 4px 0 #6e4304, 0 8px 18px rgba(255, 196, 46, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-subtle {
+  background: linear-gradient(180deg, #3f2818, #27170d);
+  border-color: #8a6940;
+  color: #dec9a0;
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #c93b2e, #7d1d14);
+  border-color: #ff9c8a;
+  color: #fff4ef;
+}
+
+.btn-sm {
+  padding: 7px 13px;
+  font-size: 12px;
+}
+
+/* ==================== LEVEL SELECT GRID ==================== */
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.level-tile {
+  position: relative;
+  border-radius: 14px;
+  border: 2px solid var(--brass);
+  background: linear-gradient(180deg, #3f2514, #25150a);
+  padding: 13px 13px 12px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.level-tile:hover:not(.locked) {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+.level-tile.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: #5b462e;
+}
+
+.level-tile.completed {
+  border-color: #57d68d;
+}
+
+.level-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: var(--gold);
+}
+
+.level-tile-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--parchment);
+}
+
+.level-tile-desc {
+  font-size: 12px;
+  color: #d6be93;
+  line-height: 1.35;
+}
+
+.level-tile-coins {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.level-tile-coins span.label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-left: auto;
+}
+
