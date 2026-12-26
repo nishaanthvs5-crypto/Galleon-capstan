@@ -337,3 +337,218 @@
       if (this.cb.onMenu) this.cb.onMenu();
     }
 
+    startLoop() {
+      this.lastFrame = performance.now();
+      const step = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
+        this.lastFrame = now;
+        this.time += dt;
+
+        if (this.mode === 'playing') {
+          this.update(dt);
+        } else if (this.mode === 'victory') {
+          this.player.anim = 'victory';
+          this.player.animTime += dt;
+          this.updateParticles(dt);
+          if (this.chest && this.chest.opened) {
+            this.chest.openAmt = Math.min(1, this.chest.openAmt + dt * 2.2);
+          }
+          if (Math.random() < 0.25) {
+            this.spawnBurst(this.player.x + 16, this.player.y - 30, '#ffd447', 2, 180);
+          }
+        } else if (this.mode === 'menu') {
+          this.updateAmbient(dt);
+        }
+
+        this.render();
+        this.rafId = requestAnimationFrame(step);
+      };
+      this.rafId = requestAnimationFrame(step);
+    }
+
+    updateAmbient(dt) {
+      for (const c of this.clouds) {
+        c.x -= c.speed * dt;
+        if (c.x < -c.w - 40) c.x = this.viewW + 80;
+      }
+      for (const g of this.gulls) {
+        g.x += g.speed * dt;
+        if (g.x > this.viewW + 80) g.x = -60;
+      }
+    }
+
+    update(dt) {
+      this.elapsed += dt;
+      this.updateAmbient(dt);
+
+      if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
+
+      // Storm weather & lightning
+      if (this.level.rain) {
+        for (const d of this.rainDrops) {
+          d.x -= 160 * dt;
+          d.y += d.speed * dt;
+          if (d.y > WORLD_H) {
+            d.y = -20;
+            d.x = Math.random() * (this.viewW + 260);
+          }
+          if (d.x < -40) d.x += this.viewW + 280;
+        }
+        this.lightningTimer -= dt;
+        if (this.lightningTimer <= 0) {
+          this.lightningAlpha = 0.85;
+          this.lightningTimer = 4.5 + Math.random() * 5.0;
+          if (window.Sound) window.Sound.playThunder();
+        }
+      }
+      if (this.lightningAlpha > 0) {
+        this.lightningAlpha = Math.max(0, this.lightningAlpha - dt * 2.4);
+      }
+
+      // Wind gusts on Level 2
+      if (this.level.wind) {
+        this.windForce = Math.sin(this.time * 0.7) * 58;
+      } else {
+        this.windForce = 0;
+      }
+
+      this.updatePlatforms(dt);
+      this.updateCapstans(dt);
+      this.updateDoors(dt);
+      this.updatePlayer(dt);
+      this.updateCoinsAndKeys(dt);
+      this.updateEnemiesAndTraps(dt);
+      this.updateBoss(dt);
+      this.updateChestAndExit(dt);
+      this.updateCheckpoints();
+      this.updateParticles(dt);
+
+      // Smooth side-scrolling camera with slight lookahead
+      const look = this.player.facing * 90;
+      const targetCam = this.player.x + this.player.w / 2 + look - this.viewW * 0.44;
+      const maxCam = Math.max(0, this.level.width - this.viewW);
+      const clamped = Math.max(0, Math.min(maxCam, targetCam));
+      this.camX += (clamped - this.camX) * Math.min(1, dt * 6.5);
+
+      this.input.jumpPressed = false;
+      this.emitHud();
+    }
+
+    updatePlatforms(dt) {
+      for (const p of this.platforms) {
+        const prevX = p.x;
+        const prevY = p.y;
+
+        // Moving oscillating platforms
+        if (p.move) {
+          p.movePhase += dt * (p.move.speed / Math.max(20, (p.move.max - p.move.min) * 0.5));
+          const t = (Math.sin(p.movePhase) + 1) * 0.5;
+          if (p.move.axis === 'y') {
+            p.y = p.move.min + (p.move.max - p.move.min) * t;
+          } else {
+            p.x = p.move.min + (p.move.max - p.move.min) * t;
+          }
+        }
+
+        // Bridges lifted smoothly when linked capstan finishes
+        if (p.linkedCapstan) {
+          const cap = this.capstans.find(c => c.id === p.linkedCapstan);
+          if (cap) {
+            const desiredY = p.startY + (p.targetY - p.startY) * cap.progress;
+            p.y += (desiredY - p.y) * Math.min(1, dt * 6.5);
+          }
+        }
+
+        // Crumbling broken platforms
+        if (p.style === 'crumble') {
+          if (p.state === 'shaking') {
+            p.timer -= dt;
+            if (p.timer <= 0) {
+              p.state = 'broken';
+              p.timer = 2.8;
+              this.spawnBurst(p.x + p.w / 2, p.y + 10, '#a06a38', 10, 140);
+            }
+          } else if (p.state === 'broken') {
+            p.timer -= dt;
+            if (p.timer <= 0) {
+              p.state = 'solid';
+            }
+          }
+        }
+
+        p.dx = p.x - prevX;
+        p.dy = p.y - prevY;
+      }
+    }
+
+    updateCapstans(dt) {
+      const p = this.player;
+      p.pushingCapstan = null;
+
+      for (const cap of this.capstans) {
+        if (cap.done) continue;
+        const dx = Math.abs(p.x + p.w / 2 - cap.x);
+        const dy = Math.abs(p.y + p.h - cap.y);
+        if (dx < 68 && dy < 42 && this.input.interact && p.onGround) {
+          p.pushingCapstan = cap;
+          const dur = cap.duration || 2.1;
+          cap.progress = Math.min(1, cap.progress + dt / dur);
+          cap.angle += dt * 4.4;
+          p.vx = 0;
+          p.facing = p.x + p.w / 2 <= cap.x ? 1 : -1;
+          if (window.Sound) window.Sound.playCapstanRatchet();
+
+          if (Math.random() < 0.3) {
+            this.spawnBurst(cap.anchorX || cap.x, (cap.anchorBotY - (cap.anchorBotY - cap.anchorTopY) * cap.progress), '#d9c39b', 1, 55);
+          }
+
+          if (cap.progress >= 1 && !cap.done) {
+            cap.done = true;
+            this.shake = 10;
+            if (window.Sound) window.Sound.playAnchorLock();
+            this.spawnBurst(cap.x, cap.y - 60, '#ffd447', 18, 220);
+            this.addFloat(cap.x, cap.y - 125, 'ANCHOR RAISED! PASSAGE OPEN!', '#57f29d');
+
+            // Unlock linked doors
+            for (const d of this.doors) {
+              if (d.linkedCapstan === cap.id) {
+                d.opening = true;
+                if (window.Sound) window.Sound.playDoorOpen();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    updateDoors(dt) {
+      const p = this.player;
+      for (const d of this.doors) {
+        if (d.open) continue;
+        if (d.opening) {
+          d.openOffset += dt * 135;
+          if (d.openOffset >= d.h + 10) {
+            d.open = true;
+          }
+          continue;
+        }
+        // Key-locked treasure doors
+        if (d.kind === 'key') {
+          const dist = Math.hypot((p.x + p.w / 2) - (d.x + d.w / 2), (p.y + p.h / 2) - (d.y + d.h / 2));
+          if (dist < 76 && this.input.interact) {
+            if (p.keys > 0) {
+              p.keys--;
+              d.opening = true;
+              this.shake = 5;
+              if (window.Sound) window.Sound.playDoorOpen();
+              this.spawnBurst(d.x + d.w / 2, d.y + d.h / 2, '#ffd447', 14, 180);
+              this.addFloat(d.x + d.w / 2, d.y - 20, 'DOOR UNLOCKED!', '#57f29d');
+            } else {
+              this.addFloat(d.x + d.w / 2, d.y - 20, 'FIND A KEY!', '#ffae73');
+              this.input.interact = false;
+            }
+          }
+        }
+      }
+    }
+
