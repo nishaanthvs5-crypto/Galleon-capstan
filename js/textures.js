@@ -656,3 +656,238 @@
     ctx.restore();
   }
 
+  // ==================== KEYS, DOORS, GATES, TRAPS ====================
+  function drawKey(ctx, k, time) {
+    if (k.collected) return;
+    const bob = Math.sin(time * 4 + k.x * 0.01) * 5;
+    ctx.save();
+    ctx.translate(k.x, k.y + bob);
+
+    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
+    glow.addColorStop(0, 'rgba(255, 224, 110, 0.75)');
+    glow.addColorStop(1, 'rgba(255, 224, 110, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(Math.sin(time * 2.5) * 0.14);
+    ctx.strokeStyle = '#5c3804';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-8, 0, 7, 0, Math.PI * 2);
+    ctx.moveTo(-1, 0);
+    ctx.lineTo(15, 0);
+    ctx.moveTo(9, 0); ctx.lineTo(9, 7);
+    ctx.moveTo(14, 0); ctx.lineTo(14, 5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffd952';
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.arc(-8, 0, 7, 0, Math.PI * 2);
+    ctx.moveTo(-1, 0);
+    ctx.lineTo(15, 0);
+    ctx.moveTo(9, 0); ctx.lineTo(9, 7);
+    ctx.moveTo(14, 0); ctx.lineTo(14, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDoor(ctx, d, nearPlayer, hasKey, time) {
+    if (d.open) return;
+    ctx.save();
+    const x = d.x;
+    const y = d.y - d.openOffset;
+    const w = d.w;
+    const h = d.h;
+
+    if (d.kind === 'gate') {
+      // Heavy iron-and-timber portcullis gate linked to capstan
+      ctx.fillStyle = '#3f2818';
+      ctx.strokeStyle = '#1b0d05';
+      ctx.lineWidth = 2;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = '#5a5a5e';
+      for (let gx = x + 6; gx < x + w - 4; gx += 12) {
+        ctx.fillRect(gx, y, 5, h);
+      }
+      ctx.fillStyle = '#2b2826';
+      ctx.fillRect(x - 2, y + 12, w + 4, 8);
+      ctx.fillRect(x - 2, y + h - 22, w + 4, 8);
+    } else {
+      // Locked wooden treasure door requiring key
+      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      grad.addColorStop(0, '#5a3214');
+      grad.addColorStop(0.5, '#8c5324');
+      grad.addColorStop(1, '#47250e');
+      drawRoundedRect(ctx, x, y, w, h, 4);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = '#d4a448';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Big brass padlock
+      ctx.fillStyle = '#ffd447';
+      ctx.strokeStyle = '#4d3006';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, x + w / 2 - 10, y + h / 2 - 6, 20, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2 - 7, 6, Math.PI, 0);
+      ctx.stroke();
+
+      if (nearPlayer) {
+        const bob = Math.sin(time * 6) * 2.5;
+        ctx.fillStyle = 'rgba(28, 16, 7, 0.92)';
+        ctx.strokeStyle = hasKey ? '#57f29d' : '#ff9f5a';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, x + w / 2 - 52, y - 34 + bob, 104, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = hasKey ? '#57f29d' : '#ffcf8f';
+        ctx.font = 'bold 11px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hasKey ? '[E] UNLOCK' : 'KEY NEEDED', x + w / 2, y - 22 + bob);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTrap(ctx, t, time) {
+    ctx.save();
+    if (t.kind === 'spikes') {
+      const count = Math.max(2, Math.floor(t.w / 16));
+      const sw = t.w / count;
+      ctx.fillStyle = '#b4bcc2';
+      ctx.strokeStyle = '#26292e';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < count; i++) {
+        const sx = t.x + i * sw;
+        ctx.beginPath();
+        ctx.moveTo(sx, t.y + t.h);
+        ctx.lineTo(sx + sw / 2, t.y);
+        ctx.lineTo(sx + sw, t.y + t.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (t.kind === 'blade') {
+      const cx = t.cx;
+      const cy = t.cy;
+      const r = t.r;
+      ctx.translate(cx, cy);
+      ctx.rotate(time * 7.2);
+      ctx.fillStyle = '#9aa3aa';
+      ctx.strokeStyle = '#232629';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const teeth = 10;
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i * Math.PI) / teeth;
+        const rad = i % 2 === 0 ? r : r * 0.68;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = t.spectral ? '#4ef2ca' : '#c93a2b';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (t.kind === 'pendulum') {
+      // Swinging anchor axe pendulum
+      ctx.strokeStyle = '#383430';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(t.pivotX, t.pivotY);
+      ctx.lineTo(t.bobX, t.bobY);
+      ctx.stroke();
+      ctx.fillStyle = '#5c5854';
+      ctx.beginPath();
+      ctx.arc(t.pivotX, t.pivotY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(t.bobX, t.bobY);
+      ctx.rotate(t.angle);
+      ctx.fillStyle = t.spectral ? '#58e2c4' : '#aab2b8';
+      ctx.strokeStyle = '#1f2326';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -6);
+      ctx.quadraticCurveTo(0, 26, 22, -6);
+      ctx.quadraticCurveTo(0, 6, -22, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ==================== BARRELS & FALLING CRATES ====================
+  function drawBarrel(ctx, b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle || 0);
+    const r = b.r || 18;
+    const grad = ctx.createRadialGradient(-4, -5, 3, 0, 0, r);
+    grad.addColorStop(0, '#b87b44');
+    grad.addColorStop(1, '#5d3414');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#241206';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Iron hoop + wooden slats
+    ctx.strokeStyle = '#2e2b29';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r + 4, -5); ctx.lineTo(r - 4, -5);
+    ctx.moveTo(-r + 4, 5); ctx.lineTo(r - 4, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFallingCrate(ctx, fc) {
+    ctx.save();
+    let sx = 0;
+    if (fc.state === 'warn') {
+      sx = (Math.random() - 0.5) * 6;
+      // Subtle warning shadow stripe below
+      ctx.fillStyle = 'rgba(255, 110, 60, 0.22)';
+      ctx.fillRect(fc.x + 4, fc.y + fc.h, fc.w - 8, 220);
+    }
+    const x = fc.x + sx;
+    const y = fc.y;
+    const grad = ctx.createLinearGradient(x, y, x, y + fc.h);
+    grad.addColorStop(0, '#9c622e');
+    grad.addColorStop(1, '#573114');
+    drawRoundedRect(ctx, x, y, fc.w, fc.h, 4);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#241307';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + fc.w - 6, y + fc.h - 6);
+    ctx.moveTo(x + fc.w - 6, y + 6); ctx.lineTo(x + 6, y + fc.h - 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
