@@ -1142,3 +1142,566 @@
       });
     }
 
+    // ==================== RENDERING ====================
+    render() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.scale(this.scale, this.scale);
+
+      if (this.mode === 'menu') {
+        this.renderMenuBackdrop(ctx);
+        ctx.restore();
+        return;
+      }
+
+      const theme = this.level ? this.level.theme : 'sunny';
+      this.renderBackground(ctx, theme);
+
+      // Camera transform + screen shake
+      const sx = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+      const sy = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+      ctx.save();
+      ctx.translate(-Math.round(this.camX) + sx, sy);
+
+      // Background ship decorations (masts, sails, palms, cave arches, lanterns)
+      for (const d of this.decor) {
+        this.renderDecor(ctx, d, theme);
+      }
+
+      // Checkpoints
+      for (const cp of this.checkpoints) {
+        this.renderCheckpoint(ctx, cp);
+      }
+
+      // Ropes
+      for (const r of this.ropes) {
+        window.Art.drawRope(ctx, r, theme, this.time);
+      }
+
+      // Platforms
+      for (const plat of this.platforms) {
+        window.Art.drawPlatform(ctx, plat, theme, this.time);
+      }
+
+      // Capstans
+      for (const cap of this.capstans) {
+        const dx = Math.abs(this.player.x + this.player.w / 2 - cap.x);
+        const dy = Math.abs(this.player.y + this.player.h - cap.y);
+        window.Art.drawCapstan(ctx, cap, this.time, dx < 68 && dy < 42, this.player.pushingCapstan === cap);
+      }
+
+      // Doors & Gates
+      for (const d of this.doors) {
+        const dist = Math.hypot((this.player.x + this.player.w / 2) - (d.x + d.w / 2), (this.player.y + this.player.h / 2) - (d.y + d.h / 2));
+        window.Art.drawDoor(ctx, d, dist < 76, this.player.keys > 0, this.time);
+      }
+
+      // Keys & Coins
+      for (const k of this.keys) window.Art.drawKey(ctx, k, this.time);
+      for (const c of this.coins) window.Art.drawCoin(ctx, c, this.time);
+
+      // Subtle visual lintel post above closed gates/doors
+    for (const d of this.doors) {
+      if (d.open || d.opening) continue;
+      ctx.save();
+      ctx.fillStyle = d.kind === 'gate' ? '#362317' : '#4a2b14';
+      ctx.strokeStyle = '#1b0d05';
+      ctx.lineWidth = 2;
+      ctx.fillRect(d.x - 3, d.y - 220, d.w + 6, 222);
+      ctx.strokeRect(d.x - 3, d.y - 220, d.w + 6, 222);
+      ctx.restore();
+    }
+      if (this.exit) {
+        window.Art.drawExit(ctx, this.exit, this.getLevelCoinCount() >= 5, this.time);
+      }
+      if (this.chest) {
+        const dist = Math.hypot(this.player.x + this.player.w / 2 - this.chest.x, this.player.y + this.player.h / 2 - (this.chest.y - 24));
+        window.Art.drawTreasureChest(ctx, this.chest, this.time, dist < 85 && (!this.boss || this.boss.defeated));
+      }
+
+      // Traps, barrels, falling crates, ghosts, boss
+      for (const t of this.traps) window.Art.drawTrap(ctx, t, this.time);
+      for (const b of this.barrels) window.Art.drawBarrel(ctx, b);
+      for (const b of this.bossBarrels) window.Art.drawBarrel(ctx, b);
+      for (const fc of this.fallingCrates) window.Art.drawFallingCrate(ctx, fc);
+      for (const g of this.ghosts) window.Art.drawGhost(ctx, g, this.time);
+      if (this.boss) window.Art.drawBoss(ctx, this.boss, this.time);
+
+      // Hero Pirate
+      window.Art.drawPirate(ctx, this.player, this.time);
+
+      // Particles & Floating Texts
+      for (const pt of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const fl of this.floats) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, fl.life / 0.5);
+        ctx.font = 'bold 15px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1b0f05';
+        ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, fl.x, fl.y);
+        ctx.restore();
+      }
+
+      // Subtle compass hint pointing to nearest uncollected coin if standing near exit without 5 coins
+      const uncollected = this.coins.filter(c => !c.collected);
+      if (uncollected.length > 0 && uncollected.length < 5) {
+        const target = uncollected.reduce((best, c) =>
+          Math.abs(c.x - this.player.x) < Math.abs(best.x - this.player.x) ? c : best
+        );
+        const dir = target.x < this.player.x ? -1 : 1;
+        const ax = this.player.x + this.player.w / 2 + dir * 32;
+        const ay = this.player.y - 24;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 212, 71, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(ax + dir * 8, ay);
+        ctx.lineTo(ax - dir * 5, ay - 6);
+        ctx.lineTo(ax - dir * 5, ay + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore(); // end world camera
+
+      // Animated Foreground Ocean Waves
+      this.renderOcean(ctx, theme, this.level ? this.level.waterY : 625);
+
+      // Weather overlays (storm rain, wind streaks, ghost fog, lightning flash)
+      if (this.level && this.level.rain) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(190, 225, 255, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (const d of this.rainDrops) {
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - 6, d.y + d.len);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (this.level && this.level.wind) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(220, 240, 255, 0.22)';
+        ctx.lineWidth = 2;
+        const wdir = this.windForce >= 0 ? 1 : -1;
+        for (let i = 0; i < 6; i++) {
+          const wx = ((this.time * 280 * wdir + i * 240) % (this.viewW + 200) + (this.viewW + 200)) % (this.viewW + 200) - 100;
+          const wy = 140 + i * 72;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(wx + 80 * wdir, wy + 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (theme === 'ghost') {
+        const fog = ctx.createLinearGradient(0, 420, 0, WORLD_H);
+        fog.addColorStop(0, 'rgba(30, 110, 96, 0)');
+        fog.addColorStop(1, 'rgba(30, 130, 110, 0.34)');
+        ctx.fillStyle = fog;
+        ctx.fillRect(0, 420, this.viewW, WORLD_H - 420);
+      }
+
+      if (this.lightningAlpha > 0) {
+        ctx.fillStyle = `rgba(235, 245, 255, ${this.lightningAlpha * 0.55})`;
+        ctx.fillRect(0, 0, this.viewW, WORLD_H);
+      }
+
+      ctx.restore();
+    }
+
+    renderBackground(ctx, theme) {
+      const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      if (theme === 'sunny') {
+        grad.addColorStop(0, '#2d8bd6');
+        grad.addColorStop(0.55, '#72c5f0');
+        grad.addColorStop(1, '#d8f1fa');
+      } else if (theme === 'storm') {
+        grad.addColorStop(0, '#16202e');
+        grad.addColorStop(0.55, '#2b3b4f');
+        grad.addColorStop(1, '#4a6173');
+      } else if (theme === 'cargo') {
+        grad.addColorStop(0, '#21130b');
+        grad.addColorStop(0.55, '#3b2313');
+        grad.addColorStop(1, '#1c1008');
+      } else if (theme === 'ghost') {
+        grad.addColorStop(0, '#0a1c22');
+        grad.addColorStop(0.55, '#173c42');
+        grad.addColorStop(1, '#275954');
+      } else {
+        // Golden hour island
+        grad.addColorStop(0, '#3a669c');
+        grad.addColorStop(0.45, '#e89852');
+        grad.addColorStop(0.8, '#f7d188');
+        grad.addColorStop(1, '#85b7c7');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.viewW, WORLD_H);
+
+      if (theme === 'cargo') {
+        // Dark timber hull planks + portholes
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+        ctx.lineWidth = 2;
+        for (let y = 60; y < WORLD_H; y += 52) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(this.viewW, y);
+          ctx.stroke();
+        }
+        // Vertical beams
+        const off = -(this.camX * 0.25) % 240;
+        ctx.fillStyle = 'rgba(28, 15, 7, 0.55)';
+        for (let bx = off; bx < this.viewW + 240; bx += 240) {
+          ctx.fillRect(bx, 0, 26, WORLD_H);
+          // Round brass porthole
+          ctx.save();
+          ctx.fillStyle = '#183f5e';
+          ctx.strokeStyle = '#9c733a';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(bx + 120, 210, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        return;
+      }
+
+      // Sun or Eerie Moon
+      if (theme === 'sunny' || theme === 'island') {
+        const sunX = this.viewW * 0.78;
+        const sunY = theme === 'island' ? 195 : 120;
+        const sg = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 120);
+        sg.addColorStop(0, 'rgba(255, 252, 210, 0.95)');
+        sg.addColorStop(0.4, 'rgba(255, 224, 120, 0.38)');
+        sg.addColorStop(1, 'rgba(255, 224, 120, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 120, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (theme === 'ghost') {
+        const mx = this.viewW * 0.75;
+        const my = 125;
+        const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 110);
+        mg.addColorStop(0, 'rgba(205, 255, 240, 0.92)');
+        mg.addColorStop(0.45, 'rgba(92, 240, 200, 0.25)');
+        mg.addColorStop(1, 'rgba(92, 240, 200, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, 110, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Distant parallax clouds
+      for (const c of this.clouds) {
+        const cx = ((c.x - this.camX * 0.12) % (this.viewW + 260) + (this.viewW + 260)) % (this.viewW + 260) - 130;
+        ctx.fillStyle = theme === 'storm' ? 'rgba(30, 40, 56, 0.72)'
+          : theme === 'ghost' ? 'rgba(80, 145, 138, 0.26)'
+          : theme === 'island' ? 'rgba(255, 226, 178, 0.65)'
+          : 'rgba(255, 255, 255, 0.8)';
+        ctx.beginPath();
+        ctx.ellipse(cx, c.y, c.w * 0.5, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - c.w * 0.25, c.y + 8, c.w * 0.3, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + c.w * 0.25, c.y + 6, c.w * 0.32, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Distant seagulls on bright/island themes
+      if (theme === 'sunny' || theme === 'island') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.lineWidth = 2.2;
+        for (const g of this.gulls) {
+          const flap = Math.sin(this.time * 5.2 + g.phase) * 6;
+          ctx.beginPath();
+          ctx.moveTo(g.x - 10, g.y + flap);
+          ctx.quadraticCurveTo(g.x - 4, g.y - 4, g.x, g.y);
+          ctx.quadraticCurveTo(g.x + 4, g.y - 4, g.x + 10, g.y + flap);
+          ctx.stroke();
+        }
+      }
+
+      // Distant island silhouette for Level 5
+      if (theme === 'island') {
+        const ix = this.viewW * 0.22 - this.camX * 0.08;
+        ctx.fillStyle = '#2d5956';
+        ctx.beginPath();
+        ctx.moveTo(ix - 200, 620);
+        ctx.quadraticCurveTo(ix - 20, 320, ix + 180, 620);
+        ctx.fill();
+      }
+    }
+
+    renderDecor(ctx, d, theme) {
+      ctx.save();
+      if (d.kind === 'mast') {
+        const ghost = d.ghost || theme === 'ghost';
+        ctx.fillStyle = ghost ? '#2a423e' : '#573419';
+        ctx.strokeStyle = '#1b0f06';
+        ctx.lineWidth = 2;
+        ctx.fillRect(d.x - 12, d.y - d.h, 24, d.h);
+        ctx.strokeRect(d.x - 12, d.y - d.h, 24, d.h);
+
+        // Yardarm & billowing sail
+        const sy = d.y - d.h * 0.68;
+        ctx.fillRect(d.x - 115, sy - 6, 230, 12);
+        const billow = Math.sin(this.time * 2.1 + d.x * 0.01) * 14;
+        ctx.fillStyle = ghost ? 'rgba(130, 210, 195, 0.42)' : (theme === 'storm' ? '#c8c0b4' : '#f4ead2');
+        ctx.strokeStyle = ghost ? '#3e7a70' : '#8a7452';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(d.x - 95, sy + 6);
+        ctx.lineTo(d.x + 95, sy + 6);
+        ctx.quadraticCurveTo(d.x + 110 + billow, sy + 72, d.x + 88, sy + 140);
+        ctx.quadraticCurveTo(d.x, sy + 124, d.x - 88, sy + 140);
+        ctx.quadraticCurveTo(d.x - 75 + billow * 0.6, sy + 72, d.x - 95, sy + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pirate flag waving atop mast
+        if (d.flag) {
+          const fy = d.y - d.h;
+          const wave = Math.sin(this.time * 6 + d.x) * 6;
+          ctx.fillStyle = ghost ? '#225954' : '#1f1b19';
+          ctx.beginPath();
+          ctx.moveTo(d.x + 8, fy);
+          ctx.quadraticCurveTo(d.x + 42, fy - 4 + wave, d.x + 74, fy + 6 - wave * 0.6);
+          ctx.lineTo(d.x + 62, fy + 22 - wave * 0.5);
+          ctx.lineTo(d.x + 74, fy + 38 - wave * 0.6);
+          ctx.quadraticCurveTo(d.x + 38, fy + 34 + wave, d.x + 8, fy + 36);
+          ctx.closePath();
+          ctx.fill();
+          // Tiny skull icon
+          ctx.fillStyle = ghost ? '#9effea' : '#f5ebd6';
+          ctx.beginPath();
+          ctx.arc(d.x + 36, fy + 18 + wave * 0.2, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (d.kind === 'cannon') {
+        ctx.fillStyle = '#333638';
+        ctx.fillRect(d.x - 18, d.y - 26, 40, 16);
+        ctx.fillStyle = '#5e3819';
+        ctx.fillRect(d.x - 22, d.y - 12, 34, 12);
+        ctx.fillStyle = '#241509';
+        ctx.beginPath();
+        ctx.arc(d.x - 12, d.y - 4, 6, 0, Math.PI * 2);
+        ctx.arc(d.x + 6, d.y - 4, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (d.kind === 'barrelStack') {
+        ctx.fillStyle = '#6e401e';
+        ctx.strokeStyle = '#241206';
+        ctx.lineWidth = 2;
+        [[0, -18], [26, -18], [13, -44]].forEach(([ox, oy]) => {
+          ctx.beginPath();
+          ctx.arc(d.x + ox, d.y + oy, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      } else if (d.kind === 'chestProp') {
+        ctx.fillStyle = '#754119';
+        ctx.strokeStyle = '#d4a448';
+        ctx.lineWidth = 2;
+        ctx.fillRect(d.x - 22, d.y - 28, 44, 28);
+        ctx.strokeRect(d.x - 22, d.y - 28, 44, 28);
+      } else if (d.kind === 'lantern') {
+        const sway = Math.sin(this.time * 2.2 + d.x * 0.01) * 5;
+        const lx = d.x + sway;
+        const ly = d.y;
+        const ghost = d.ghost;
+        const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 92);
+        g.addColorStop(0, ghost ? 'rgba(92, 255, 220, 0.5)' : 'rgba(255, 210, 100, 0.42)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 92, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#332e28';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(d.x, 0);
+        ctx.lineTo(lx, ly - 12);
+        ctx.stroke();
+        ctx.fillStyle = ghost ? '#80ffe8' : '#ffe078';
+        ctx.fillRect(lx - 8, ly - 10, 16, 20);
+        ctx.strokeRect(lx - 8, ly - 10, 16, 20);
+      } else if (d.kind === 'palm') {
+        // Tropical palm tree
+        ctx.strokeStyle = '#6e4924';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.quadraticCurveTo(d.x + 22, d.y - 90, d.x + 6, d.y - 175);
+        ctx.stroke();
+        const tx = d.x + 6;
+        const ty = d.y - 175;
+        ctx.fillStyle = '#3e8f41';
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(-2.4 + i * 0.92 + Math.sin(this.time * 1.8 + i) * 0.05);
+          ctx.beginPath();
+          ctx.ellipse(36, 0, 42, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (d.kind === 'caveArch') {
+        ctx.fillStyle = 'rgba(26, 20, 22, 0.78)';
+        ctx.fillRect(d.x, 120, d.w, d.y - 120);
+        ctx.fillStyle = 'rgba(70, 56, 48, 0.55)';
+        ctx.fillRect(d.x - 18, 90, 46, d.y - 90);
+        ctx.fillRect(d.x - 18, 90, d.w + 40, 68);
+      } else if (d.kind === 'sign') {
+        ctx.fillStyle = '#5c381a';
+        ctx.fillRect(d.x - 4, d.y - 54, 8, 54);
+        ctx.fillStyle = '#d8bc82';
+        ctx.strokeStyle = '#3d240f';
+        ctx.lineWidth = 2;
+        ctx.fillRect(d.x - 66, d.y - 74, 132, 26);
+        ctx.strokeRect(d.x - 66, d.y - 74, 132, 26);
+        ctx.fillStyle = '#2d180a';
+        ctx.font = 'bold 11px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.text, d.x, d.y - 57);
+      }
+      ctx.restore();
+    }
+
+    renderCheckpoint(ctx, cp) {
+      ctx.save();
+      ctx.fillStyle = '#4a2d15';
+      ctx.fillRect(cp.x - 3, cp.y - 60, 6, 60);
+      ctx.fillStyle = cp.activated ? '#57f29d' : '#d9a44a';
+      ctx.beginPath();
+      ctx.moveTo(cp.x + 3, cp.y - 60);
+      ctx.lineTo(cp.x + 32, cp.y - 48);
+      ctx.lineTo(cp.x + 3, cp.y - 36);
+      ctx.closePath();
+      ctx.fill();
+      if (cp.activated) {
+        ctx.fillStyle = 'rgba(87, 242, 157, 0.35)';
+        ctx.beginPath();
+        ctx.arc(cp.x + 12, cp.y - 48, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    renderOcean(ctx, theme, waterY) {
+      ctx.save();
+      const colors = theme === 'ghost'
+        ? ['rgba(24, 92, 86, 0.72)', 'rgba(12, 54, 52, 0.92)']
+        : theme === 'storm'
+        ? ['rgba(28, 62, 88, 0.82)', 'rgba(12, 32, 50, 0.96)']
+        : theme === 'cargo'
+        ? ['rgba(22, 42, 54, 0.85)', 'rgba(10, 22, 30, 0.96)']
+        : ['rgba(28, 128, 176, 0.75)', 'rgba(12, 68, 108, 0.92)'];
+
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.fillStyle = colors[layer];
+        ctx.beginPath();
+        ctx.moveTo(0, WORLD_H);
+        const amp = theme === 'storm' ? (layer === 0 ? 14 : 18) : (layer === 0 ? 8 : 11);
+        const freq = layer === 0 ? 0.014 : 0.018;
+        const speed = layer === 0 ? 2.4 : 3.2;
+        for (let x = 0; x <= this.viewW + 30; x += 24) {
+          const y = waterY + layer * 18 + Math.sin(x * freq + this.time * speed + this.camX * 0.01) * amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(this.viewW, WORLD_H);
+        ctx.closePath();
+        ctx.fill();
+
+        // White foam crest on top wave
+        if (layer === 0 && theme !== 'cargo') {
+          ctx.strokeStyle = theme === 'ghost' ? 'rgba(130, 255, 225, 0.45)' : 'rgba(235, 250, 255, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let x = 0; x <= this.viewW + 30; x += 24) {
+            const y = waterY + Math.sin(x * freq + this.time * speed + this.camX * 0.01) * amp;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Live animated galleon scene behind Main Menu!
+    renderMenuBackdrop(ctx) {
+      this.renderBackground(ctx, 'sunny');
+
+      // Rocking pirate galleon silhouette on rolling ocean
+      const shipX = this.viewW * 0.5;
+      const shipY = 535 + Math.sin(this.time * 1.4) * 8;
+      const tilt = Math.sin(this.time * 1.1) * 0.032;
+
+      ctx.save();
+      ctx.translate(shipX, shipY);
+      ctx.rotate(tilt);
+
+      // Masts & sails
+      this.renderDecor(ctx, { kind: 'mast', x: -130, y: -35, h: 310, flag: true }, 'sunny');
+      this.renderDecor(ctx, { kind: 'mast', x: 100, y: -35, h: 360, flag: true }, 'sunny');
+
+      // Wooden Galleon Hull
+      const hullGrad = ctx.createLinearGradient(-280, -60, -280, 90);
+      hullGrad.addColorStop(0, '#8c5324');
+      hullGrad.addColorStop(1, '#3e210b');
+      ctx.fillStyle = hullGrad;
+      ctx.strokeStyle = '#1f1005';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-290, -45);
+      ctx.lineTo(-190, -45);
+      ctx.lineTo(-165, -20);
+      ctx.lineTo(145, -20);
+      ctx.lineTo(220, -65);
+      ctx.lineTo(310, -85);
+      ctx.lineTo(255, 75);
+      ctx.lineTo(-220, 75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold trim & cannon ports
+      ctx.strokeStyle = '#ffd447';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-245, 5);
+      ctx.lineTo(265, -18);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f130a';
+      for (let px = -140; px <= 140; px += 58) {
+        ctx.fillRect(px, 24, 18, 16);
+      }
+
+      // Capstan & happy pirate waving on deck!
+      window.Art.drawCapstan(ctx, { x: -30, y: -20, progress: 0.45, angle: this.time * 0.9, done: false, theme: 'sunny' }, this.time, false, false);
+      window.Art.drawPirate(ctx, { x: 40, y: -74, w: 32, h: 54, facing: 1, onGround: true, invuln: 0, anim: 'idle', animTime: this.time }, this.time);
+
+      ctx.restore();
+
+      // Sparkling ocean waves
+      this.renderOcean(ctx, 'sunny', 595);
+    }
+  }
+
+  window.GameEngine = GameEngine;
+})();
