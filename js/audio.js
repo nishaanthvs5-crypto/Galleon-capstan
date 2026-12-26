@@ -140,3 +140,96 @@
       this.syncSettings();
     }
 
+    startMusicLoop() {
+      if (this.musicTimer) return;
+      // Gentle nautical plucked melody (D minor / D Dorian pirate feel)
+      const patterns = {
+        sunny: [293.66, 349.23, 392.0, 440.0, 392.0, 349.23, 329.63, 293.66, 261.63, 293.66, 349.23, 440.0, 523.25, 440.0, 392.0, 329.63],
+        storm: [293.66, 261.63, 233.08, 220.0, 293.66, 349.23, 329.63, 293.66, 220.0, 233.08, 261.63, 220.0, 196.0, 220.0, 233.08, 220.0],
+        cargo: [220.0, 0, 261.63, 293.66, 329.63, 0, 293.66, 261.63, 246.94, 0, 220.0, 261.63, 293.66, 329.63, 261.63, 220.0],
+        ghost: [196.0, 0, 233.08, 0, 293.66, 277.18, 0, 233.08, 196.0, 0, 220.0, 0, 233.08, 220.0, 185.0, 0],
+        island: [329.63, 392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 392.0, 293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 523.25, 440.0]
+      };
+
+      const tick = () => {
+        if (!this.ctx || !this.getSettings().music || this.ctx.state !== 'running') return;
+        const pat = patterns[this.currentTheme] || patterns.sunny;
+        const freq = pat[this.musicStep % pat.length];
+        if (freq > 0) {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = this.currentTheme === 'ghost' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          const vol = this.currentTheme === 'ghost' ? 0.028 : 0.032;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.36);
+
+          // Occasional low drone / bass pluck
+          if (this.musicStep % 4 === 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(freq * 0.5, now);
+            bGain.gain.setValueAtTime(0.0001, now);
+            bGain.gain.linearRampToValueAtTime(0.038, now + 0.03);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+            bOsc.connect(bGain);
+            bGain.connect(this.masterGain);
+            bOsc.start(now);
+            bOsc.stop(now + 0.62);
+          }
+        }
+        this.musicStep++;
+      };
+
+      this.musicTimer = setInterval(tick, 340);
+    }
+
+    canSfx() {
+      return this.ctx && this.getSettings().sfx && this.ctx.state === 'running';
+    }
+
+    tone(type, freqStart, freqEnd, duration, gainVal = 0.14, delay = 0) {
+      if (!this.canSfx()) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    noiseBurst(filterType, freq, duration, gainVal = 0.12, q = 1, delay = 0) {
+      if (!this.canSfx() || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime + delay;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(freq, now);
+      filter.Q.value = q;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now, Math.random() * 0.8);
+      src.stop(now + duration + 0.02);
+    }
+
