@@ -552,3 +552,222 @@
       }
     }
 
+    updatePlayer(dt) {
+      const p = this.player;
+      p.animTime += dt;
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+      if (p.landTimer > 0) p.landTimer = Math.max(0, p.landTimer - dt);
+      if (p.coinAnimTimer > 0) p.coinAnimTimer = Math.max(0, p.coinAnimTimer - dt);
+      if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - dt);
+
+      // Pushing capstan overrides regular walking
+      if (p.pushingCapstan) {
+        p.anim = 'push';
+        return;
+      }
+
+      // Check rope proximity for climbing
+      const overlappingRope = this.ropes.find(r => {
+        const px = p.x + p.w / 2;
+        return Math.abs(px - r.x) < 22 && p.y + p.h > r.y + 6 && p.y < r.y + r.h;
+      });
+
+      if (overlappingRope && (this.input.up || this.input.down)) {
+        p.climbing = true;
+        p.vy = 0;
+        p.x += (overlappingRope.x - (p.x + p.w / 2)) * Math.min(1, dt * 12);
+      } else if (!overlappingRope) {
+        p.climbing = false;
+      }
+
+      // Horizontal movement
+      const maxSpd = this.input.shift ? RUN_SPEED : WALK_SPEED;
+      let moveDir = 0;
+      if (this.input.left) moveDir -= 1;
+      if (this.input.right) moveDir += 1;
+
+      if (moveDir !== 0) {
+        p.facing = moveDir;
+        p.vx = moveDir * maxSpd;
+      } else {
+        p.vx *= p.onGround ? Math.pow(0.001, dt) : Math.pow(0.05, dt);
+        if (Math.abs(p.vx) < 4) p.vx = 0;
+      }
+
+      // Subtle wind push on stormy ocean level (only outside climbing)
+      if (this.level.wind && !p.climbing) {
+        p.vx += this.windForce * (p.onGround ? 0.35 : 0.72);
+      }
+
+      if (p.climbing) {
+        p.vy = 0;
+        if (this.input.up) p.vy = -195;
+        if (this.input.down) p.vy = 195;
+        if (this.input.jumpPressed && !this.input.up) {
+          p.climbing = false;
+          p.vy = JUMP_VEL * 0.9;
+        }
+        p.x += p.vx * 0.55 * dt;
+        p.y += p.vy * dt;
+        // Clamp to top of rope
+        if (overlappingRope && p.y + p.h < overlappingRope.y + 8) {
+          p.y = overlappingRope.y - p.h + 4;
+          p.climbing = false;
+        }
+        p.onGround = false;
+      } else {
+        // Coyote time & jump buffering
+        if (p.onGround) {
+          p.coyote = 0.12;
+        } else {
+          p.coyote = Math.max(0, p.coyote - dt);
+        }
+        if (this.input.jumpPressed) {
+          p.jumpBuf = 0.12;
+        } else {
+          p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+        }
+
+        if (p.jumpBuf > 0 && p.coyote > 0) {
+          p.vy = JUMP_VEL;
+          p.onGround = false;
+          p.coyote = 0;
+          p.jumpBuf = 0;
+          if (window.Sound) window.Sound.playJump();
+          this.spawnBurst(p.x + p.w / 2, p.y + p.h, '#ead4ac', 5, 80);
+        }
+
+        // Variable jump height when releasing Space early
+        if (!this.input.jumpHeld && p.vy < -240) {
+          p.vy *= 0.86;
+        }
+
+        p.vy = Math.min(820, p.vy + GRAVITY * dt);
+
+        // Horizontal step & collision against solid walls/doors
+        p.x += p.vx * dt;
+        p.x = Math.max(4, Math.min(this.level.width - p.w - 4, p.x));
+        this.resolveHorizontalCollisions(p);
+
+        // Vertical step & collision against platforms
+        const wasOnGround = p.onGround;
+        const prevBottom = p.y + p.h;
+        p.y += p.vy * dt;
+        p.onGround = false;
+
+        for (const plat of this.platforms) {
+          if (plat.state === 'broken') continue;
+          const overlapX = p.x + p.w - 4 > plat.x && p.x + 4 < plat.x + plat.w;
+          if (!overlapX) continue;
+
+          // Landing on top surface
+          if (p.vy >= 0 && prevBottom <= plat.y + 18 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            // Carry player with moving platform / lifting bridge
+            p.x += plat.dx;
+            p.y += plat.dy;
+
+            if (plat.style === 'crumble' && plat.state === 'solid') {
+              plat.state = 'shaking';
+              plat.timer = 0.58;
+            }
+          }
+        }
+
+        if (p.onGround && !wasOnGround) {
+          p.landTimer = 0.14;
+          if (window.Sound) window.Sound.playLand();
+          this.spawnBurst(p.x + p.w / 2, p.y + p.h, '#d9be94', 5, 70);
+        }
+      }
+
+      // Water hazard check
+      if (p.y + p.h > this.level.waterY + 26) {
+        if (window.Sound) window.Sound.playSplash();
+        this.spawnBurst(p.x + p.w / 2, this.level.waterY, '#b8efff', 16, 220);
+        this.damagePlayer(1, 'Swept away by the ocean waves!', true);
+      }
+
+      // Choose character animation
+      if (p.hurtTimer > 0) {
+        p.anim = 'hurt';
+      } else if (p.coinAnimTimer > 0) {
+        p.anim = 'coin';
+      } else if (p.climbing) {
+        p.anim = 'climb';
+      } else if (!p.onGround) {
+        p.anim = 'jump';
+      } else if (p.landTimer > 0) {
+        p.anim = 'land';
+      } else if (Math.abs(p.vx) > 250) {
+        p.anim = 'run';
+        if (window.Sound) window.Sound.playFootstep(true);
+      } else if (Math.abs(p.vx) > 22) {
+        p.anim = 'walk';
+        if (window.Sound) window.Sound.playFootstep(true);
+      } else {
+        p.anim = 'idle';
+      }
+    }
+
+    resolveHorizontalCollisions(p) {
+      // Closed doors (including upper lintel so players use the key / capstan)
+      for (const d of this.doors) {
+        if (d.open || d.opening) continue;
+        if (p.y + p.h > d.y - 240 && p.y < d.y + d.h - 4) {
+          if (p.x + p.w > d.x && p.x < d.x + d.w) {
+            if (p.x + p.w / 2 < d.x + d.w / 2) {
+              p.x = d.x - p.w;
+            } else {
+              p.x = d.x + d.w;
+            }
+            p.vx = 0;
+          }
+        }
+      }
+      // Tall solid crates (sides block walking)
+      for (const plat of this.platforms) {
+        if (plat.state === 'broken' || plat.style !== 'crate') continue;
+        if (p.y + p.h > plat.y + 12 && p.y < plat.y + plat.h - 4) {
+          if (p.x + p.w > plat.x && p.x < plat.x + plat.w) {
+            if (p.x + p.w / 2 < plat.x + plat.w / 2) p.x = plat.x - p.w;
+            else p.x = plat.x + plat.w;
+            p.vx = 0;
+          }
+        }
+      }
+    }
+
+    updateCoinsAndKeys() {
+      const p = this.player;
+      const pcx = p.x + p.w / 2;
+      const pcy = p.y + p.h / 2;
+
+      for (const c of this.coins) {
+        if (c.collected) continue;
+        if (Math.hypot(pcx - c.x, pcy - c.y) < 34) {
+          c.collected = true;
+          const isNew = window.GameStorage.collectCoin(c.id);
+          if (isNew) {
+            p.coinAnimTimer = 0.35;
+            if (window.Sound) window.Sound.playCoin();
+            this.spawnBurst(c.x, c.y, '#ffd447', 14, 175);
+            this.addFloat(c.x, c.y - 18, '+1 COIN', '#ffd447');
+          }
+        }
+      }
+
+      for (const k of this.keys) {
+        if (k.collected) continue;
+        if (Math.hypot(pcx - k.x, pcy - k.y) < 36) {
+          k.collected = true;
+          p.keys++;
+          if (window.Sound) window.Sound.playKey();
+          this.spawnBurst(k.x, k.y, '#ffe478', 14, 160);
+          this.addFloat(k.x, k.y - 18, 'KEY FOUND!', '#ffe478');
+        }
+      }
+    }
+
