@@ -891,3 +891,215 @@
     ctx.restore();
   }
 
+  // ==================== GHOST PIRATE ====================
+  function drawGhost(ctx, g, time) {
+    ctx.save();
+    const bob = Math.sin(time * 3.8 + g.phase) * 7;
+    const cx = g.x;
+    const cy = g.y + bob;
+    const dir = g.vx >= 0 ? 1 : -1;
+
+    // Spectral aura
+    const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 40);
+    aura.addColorStop(0, 'rgba(92, 255, 220, 0.45)');
+    aura.addColorStop(1, 'rgba(40, 200, 170, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(cx, cy);
+    ctx.scale(dir, 1);
+    ctx.globalAlpha = 0.88;
+
+    // Tattered floating coat
+    const coatGrad = ctx.createLinearGradient(0, -24, 0, 28);
+    coatGrad.addColorStop(0, '#72ffe0');
+    coatGrad.addColorStop(0.55, '#2fa894');
+    coatGrad.addColorStop(1, 'rgba(20, 90, 82, 0.08)');
+    ctx.fillStyle = coatGrad;
+    ctx.beginPath();
+    ctx.moveTo(-16, -6);
+    ctx.quadraticCurveTo(-18, 16, -20, 26);
+    ctx.lineTo(-10, 18);
+    ctx.lineTo(-3, 28);
+    ctx.lineTo(5, 19);
+    ctx.lineTo(13, 27);
+    ctx.lineTo(16, 12);
+    ctx.quadraticCurveTo(18, -6, 12, -12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spectral skull head
+    ctx.fillStyle = '#d9fff6';
+    ctx.strokeStyle = '#1d5e54';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -16, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing eyes
+    ctx.fillStyle = '#072b26';
+    ctx.beginPath();
+    ctx.ellipse(4, -17, 3, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(-2, -17, 2.4, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#80ffe8';
+    ctx.beginPath();
+    ctx.arc(4.5, -17, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ghostly tricorne hat
+    ctx.fillStyle = '#1d4d48';
+    ctx.beginPath();
+    ctx.moveTo(-18, -22);
+    ctx.quadraticCurveTo(0, -39, 18, -22);
+    ctx.quadraticCurveTo(0, -19, -18, -22);
+    ctx.fill();
+
+    // Spectral cutlass
+    ctx.strokeStyle = '#9efff0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.quadraticCurveTo(28, -4, 30, -18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ==================== PIRATE CAPTAIN BOSS ====================
+  function drawBoss(ctx, boss, time) {
+    if (boss.defeated) return;
+    ctx.save();
+    const cx = boss.x + boss.w / 2;
+    const by = boss.y + boss.h;
+    const dir = boss.facing || -1;
+
+    if (boss.invuln > 0 && Math.floor(time * 16) % 2 === 0) {
+      ctx.globalAlpha = 0.65;
+    }
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, by, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(cx, by);
+    const squash = boss.state === 'dizzy' ? 0.92 : (boss.state === 'windup' ? 0.88 : 1);
+    ctx.scale(dir, squash);
+
+    const stride = boss.state === 'charge' ? Math.sin(time * 18) * 14 : Math.sin(time * 6) * 5;
+
+    // Heavy boots
+    ctx.fillStyle = '#23160f';
+    ctx.fillRect(-16 - stride * 0.6, -24, 15, 24);
+    ctx.fillRect(4 + stride * 0.6, -24, 15, 24);
+
+    // Grand crimson captain coat
+    const coatGrad = ctx.createLinearGradient(-26, -74, 26, -20);
+    coatGrad.addColorStop(0, '#b52218');
+    coatGrad.addColorStop(1, '#5e0f0a');
+    drawRoundedRect(ctx, -28, -76, 56, 56, 12);
+    ctx.fillStyle = coatGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#260805';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Gold epaulets & sash
+    ctx.fillStyle = '#ffd447';
+    ctx.fillRect(-31, -76, 14, 10);
+    ctx.fillRect(17, -76, 14, 10);
+    ctx.fillRect(-26, -38, 52, 8);
+    ctx.fillStyle = '#3b2410';
+    ctx.fillRect(-6, -40, 12, 12);
+    ctx.strokeStyle = '#ffd447';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-6, -40, 12, 12);
+
+    // Head + fierce beard
+    ctx.fillStyle = '#e8b389';
+    ctx.strokeStyle = '#331c0e';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -90, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#241a15';
+    ctx.beginPath();
+    ctx.moveTo(-18, -88);
+    ctx.quadraticCurveTo(0, -64, 18, -88);
+    ctx.quadraticCurveTo(0, -78, -18, -88);
+    ctx.fill();
+
+    // Eyepatch & glowing angry eye
+    ctx.fillStyle = '#181412';
+    ctx.beginPath();
+    ctx.ellipse(-6, -93, 5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = boss.state === 'dizzy' ? '#ffe26a' : '#ff4d3d';
+    ctx.beginPath();
+    ctx.arc(8, -93, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Huge Tricorne Hat with white plume
+    ctx.fillStyle = '#1e1917';
+    ctx.strokeStyle = '#ffd447';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-34, -104);
+    ctx.quadraticCurveTo(0, -134, 34, -104);
+    ctx.quadraticCurveTo(0, -96, -34, -104);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.ellipse(-20, -118, 12, 5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cutlass arm
+    const swordSwing = boss.state === 'charge' ? 0.35 : (boss.state === 'windup' ? -1.1 : -0.2);
+    ctx.save();
+    ctx.translate(22, -62);
+    ctx.rotate(swordSwing);
+    ctx.strokeStyle = '#dce4ea';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(26, -8, 42, -24);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffd447';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-2, -6); ctx.lineTo(8, 8);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+
+    // Dizzy stars indicator (clear stomp vulnerability cue!)
+    if (boss.state === 'dizzy') {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const a = time * 5.2 + (i * Math.PI * 2) / 3;
+        const sx = cx + Math.cos(a) * 26;
+        const sy = boss.y - 28 + Math.sin(a) * 8;
+        ctx.fillStyle = '#ffe55c';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffe55c';
+      ctx.font = 'bold 12px Trebuchet MS, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('JUMP ON HEAD!', cx, boss.y - 46);
+      ctx.restore();
+    }
+  }
+
