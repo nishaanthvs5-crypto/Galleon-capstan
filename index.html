@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Galleon Capstan: The Lost Pirate Treasure</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Main HTML5 Canvas -->
+    <canvas id="game-canvas" aria-label="Galleon Capstan game world"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-pill coin-pill" title="Total Golden Coins Collected">
+          <span class="coin-icon" aria-hidden="true"></span>
+          <span id="hud-coins">COINS: 0 / 25</span>
+        </div>
+        <div class="hud-level-coins" id="hud-level-coins" title="Coins in this level">
+          <span class="coin-pip"></span>
+          <span class="coin-pip"></span>
+          <span class="coin-pip"></span>
+          <span class="coin-pip"></span>
+          <span class="coin-pip"></span>
+        </div>
+        <div class="hud-pill key-pill hidden" id="hud-key-pill" title="Keys carried">
+          <span class="key-icon" aria-hidden="true">🗝</span>
+          <span id="hud-keys">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-level-badge" id="hud-level">LEVEL 1 · THE GALLEON DECK</div>
+        <div class="boss-bar-wrap hidden" id="boss-bar-wrap">
+          <div class="boss-name">CAPTAIN BLACKTIDE</div>
+          <div class="boss-bar-track">
+            <div class="boss-bar-fill" id="boss-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill health-pill" title="Health">
+          <div class="hearts-row" id="hud-hearts"></div>
+          <div class="health-bar-track">
+            <div class="health-bar-fill" id="hud-health-fill"></div>
+          </div>
+        </div>
+        <button id="btn-mute-hud" class="hud-icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="hud-icon-btn" type="button" title="Pause (ESC)" aria-label="Pause Game">⏸</button>
+      </div>
+    </div>
+
+    <!-- Subtle on-screen hint toast (e.g. missing coins / checkpoint / capstan) -->
+    <div id="hud-toast" class="hud-toast hidden"></div>
+
