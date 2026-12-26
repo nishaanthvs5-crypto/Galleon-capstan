@@ -233,3 +233,122 @@
       src.stop(now + duration + 0.02);
     }
 
+    playJump() {
+      this.tone('triangle', 190, 420, 0.13, 0.14);
+      this.noiseBurst('bandpass', 700, 0.08, 0.04, 1.5);
+    }
+
+    playLand() {
+      this.tone('sine', 120, 52, 0.09, 0.16);
+      this.noiseBurst('lowpass', 300, 0.08, 0.08);
+    }
+
+    playFootstep(onWood = true) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastStepSound < 210) return;
+      this.lastStepSound = nowMs;
+      if (onWood) {
+        this.tone('sine', 110 + Math.random() * 35, 58, 0.045, 0.06);
+        this.noiseBurst('bandpass', 420 + Math.random() * 140, 0.04, 0.045, 2.0);
+      } else {
+        this.noiseBurst('lowpass', 500, 0.05, 0.04);
+      }
+    }
+
+    playCoin() {
+      const nowMs = performance.now();
+      if (nowMs - this.coinStreakTimer < 2600) {
+        this.coinStreak = Math.min(4, this.coinStreak + 1);
+      } else {
+        this.coinStreak = 0;
+      }
+      this.coinStreakTimer = nowMs;
+      const base = 660 * Math.pow(1.06, this.coinStreak);
+      this.tone('sine', base, base * 1.01, 0.11, 0.14, 0);
+      this.tone('triangle', base * 1.5, base * 1.5, 0.22, 0.12, 0.065);
+    }
+
+    playCapstanRatchet() {
+      const nowMs = performance.now();
+      if (nowMs - this.lastRatchetSound < 190) return;
+      this.lastRatchetSound = nowMs;
+      // Heavy wooden creak + iron pawl clack
+      this.tone('sawtooth', 105 + Math.random() * 25, 72, 0.09, 0.05);
+      this.tone('square', 680 + Math.random() * 80, 320, 0.04, 0.045, 0.04);
+      this.noiseBurst('bandpass', 380, 0.08, 0.06, 2.4);
+    }
+
+    playAnchorLock() {
+      // Heavy metallic clank + resonant gong
+      this.tone('triangle', 220, 110, 0.28, 0.22, 0);
+      this.tone('square', 520, 260, 0.16, 0.09, 0.04);
+      this.tone('sine', 440, 660, 0.35, 0.14, 0.14);
+      this.tone('sine', 660, 880, 0.42, 0.12, 0.24);
+    }
+
+    playKey() {
+      this.tone('sine', 784, 784, 0.12, 0.14, 0);
+      this.tone('sine', 1046, 1046, 0.14, 0.13, 0.08);
+      this.tone('triangle', 1318, 1318, 0.24, 0.11, 0.16);
+    }
+
+    playDoorOpen() {
+      this.tone('sawtooth', 95, 65, 0.35, 0.08);
+      this.noiseBurst('lowpass', 360, 0.38, 0.12);
+      this.tone('triangle', 330, 495, 0.25, 0.1, 0.15);
+    }
+
+    playHurt() {
+      this.tone('sawtooth', 240, 75, 0.22, 0.18);
+      this.noiseBurst('lowpass', 600, 0.16, 0.12);
+    }
+
+    playSplash() {
+      this.noiseBurst('bandpass', 480, 0.42, 0.18, 0.8);
+      this.tone('sine', 220, 80, 0.22, 0.09);
+    }
+
+    playThunder() {
+      this.noiseBurst('lowpass', 220, 1.35, 0.22, 0.7);
+      this.tone('sine', 68, 34, 0.9, 0.16);
+    }
+
+    playBossHit() {
+      this.tone('square', 300, 120, 0.18, 0.14);
+      this.tone('triangle', 520, 780, 0.16, 0.12, 0.06);
+      this.noiseBurst('bandpass', 420, 0.14, 0.1);
+    }
+
+    playChestOpen() {
+      this.tone('sawtooth', 120, 180, 0.26, 0.07);
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((f, idx) => {
+        this.tone('triangle', f, f * 1.005, 0.55, 0.13, 0.15 + idx * 0.07);
+      });
+    }
+
+    playVictory() {
+      const notes = [
+        [392.0, 0], [523.25, 0.12], [659.25, 0.24], [783.99, 0.36],
+        [659.25, 0.50], [783.99, 0.62], [1046.5, 0.76]
+      ];
+      notes.forEach(([f, d]) => {
+        this.tone('triangle', f, f, 0.34, 0.14, d);
+        this.tone('sine', f * 0.5, f * 0.5, 0.32, 0.08, d);
+      });
+    }
+
+    playGameOver() {
+      const notes = [[293.66, 0], [261.63, 0.22], [233.08, 0.44], [196.0, 0.68]];
+      notes.forEach(([f, d]) => {
+        this.tone('triangle', f, f * 0.96, 0.38, 0.13, d);
+      });
+    }
+
+    playClick() {
+      this.tone('sine', 520, 620, 0.055, 0.08);
+    }
+  }
+
+  window.Sound = new SoundEngine();
+})();
