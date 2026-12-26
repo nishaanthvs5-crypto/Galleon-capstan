@@ -267,3 +267,189 @@
       ]
     },
 
+    // ==================== LEVEL 4: THE GHOST SHIP (Coins 16-20) ====================
+    {
+      num: 4,
+      name: 'THE GHOST SHIP',
+      shortDesc: 'Evade ghost pirates, cross haunted crumbling planks & awaken the ancient capstan!',
+      theme: 'ghost',
+      width: 3040,
+      height: 720,
+      waterY: 615,
+      wind: false,
+      rain: false,
+      spawn: { x: 85, y: 445 },
+      exit: { x: 2890, y: 440 },
+      checkpoints: [
+        { x: 1290, y: 480 },
+        { x: 2140, y: 440 }
+      ],
+      platforms: [
+        { x: 0, y: 510, w: 560, h: 210, railing: true },
+        // Haunted broken platforms across eerie fog gap
+        { x: 650, y: 470, w: 120, h: 24, style: 'crumble' },
+        { x: 860, y: 420, w: 120, h: 24, style: 'crumble' },
+        { x: 1065, y: 465, w: 110, h: 24, style: 'crumble' },
+        // Mid spectral deck
+        { x: 1230, y: 480, w: 620, h: 240, railing: true },
+        // High phantom ledge with Coin 18
+        { x: 1410, y: 360, w: 180, h: 24 },
+        // Moving haunted platform between mid deck & capstan lock
+        { x: 1850, y: 440, w: 200, h: 26, style: 'bridge', linkedCapstan: 'cap4', startY: 590, targetY: 440 },
+        // Stern deck with patrolling ghosts & traps
+        { x: 2050, y: 440, w: 990, h: 280, railing: true },
+        { x: 2300, y: 345, w: 140, h: 24, style: 'crumble' },
+        { x: 2520, y: 315, w: 180, h: 24 }
+      ],
+      ropes: [
+        { x: 1445, y: 360, h: 120 },
+        { x: 2340, y: 345, h: 95 }
+      ],
+      coins: [
+        { id: 16, x: 420, y: 455 },
+        { id: 17, x: 920, y: 372 },
+        { id: 18, x: 1500, y: 318 },
+        { id: 19, x: 1950, y: 396 },
+        { id: 20, x: 2610, y: 272 }
+      ],
+      keys: [],
+      doors: [
+        { x: 2078, y: 332, w: 28, h: 108, kind: 'gate', linkedCapstan: 'cap4' }
+      ],
+      capstans: [
+        {
+          id: 'cap4',
+          x: 1715,
+          y: 480,
+          anchorX: 1945,
+          anchorTopY: 445,
+          anchorBotY: 645,
+          duration: 2.4,
+          theme: 'ghost'
+        }
+      ],
+      ghosts: [
+        { x: 350, y: 462, minX: 210, maxX: 520, vx: 82, phase: 0.4 },
+        { x: 1440, y: 432, minX: 1280, maxX: 1610, vx: 98, phase: 1.7 },
+        { x: 2320, y: 392, minX: 2170, maxX: 2520, vx: 112, phase: 2.5 },
+        { x: 2720, y: 392, minX: 2520, maxX: 2820, vx: -102, phase: 0.9 }
+      ],
+      traps: [
+        { kind: 'pendulum', pivotX: 775, pivotY: 200, length: 205, maxAngle: 0.72, speed: 2.1, spectral: true },
+        { kind: 'blade', baseX: 2450, baseY: 422, cx: 2450, cy: 422, r: 22, moveX: 140, speed: 2.5, spectral: true },
+        { kind: 'spikes', x: 2650, y: 420, w: 72, h: 20 }
+      ],
+      barrels: [],
+      fallingCrates: [],
+      decor: [
+        { kind: 'mast', x: 280, y: 510, h: 390, flag: true, ghost: true },
+        { kind: 'mast', x: 1580, y: 480, h: 420, flag: true, ghost: true },
+        { kind: 'mast', x: 2580, y: 440, h: 380, flag: true, ghost: true },
+        { kind: 'lantern', x: 140, y: 330, ghost: true },
+        { kind: 'lantern', x: 1320, y: 300, ghost: true },
+        { kind: 'lantern', x: 2180, y: 270, ghost: true },
+        { kind: 'lantern', x: 2790, y: 270, ghost: true }
+      ]
+    },
+
+    // ==================== LEVEL 5: THE CAPTAIN'S TREASURE (Coins 21-25 + BOSS!) ====================
+    {
+      num: 5,
+      name: "THE CAPTAIN'S TREASURE",
+      shortDesc: 'Cross the shipwreck, turn the final capstan, defeat Captain Blacktide & claim the chest!',
+      theme: 'island',
+      width: 3180,
+      height: 720,
+      waterY: 630,
+      wind: false,
+      rain: false,
+      spawn: { x: 85, y: 445 },
+      exit: null, // Uses Legendary Treasure Chest instead!
+      chest: { x: 2980, y: 490 },
+      checkpoints: [
+        { x: 1180, y: 470 },
+        { x: 2030, y: 490 }
+      ],
+      platforms: [
+        // Tropical beach landing
+        { x: 0, y: 510, w: 540, h: 210, style: 'sand' },
+        // Shipwreck hull planks over lagoon
+        { x: 635, y: 470, w: 120, h: 24, style: 'crumble' },
+        { x: 855, y: 430, w: 125, h: 24, style: 'crumble' },
+        // Shipwreck main deck (final capstan!)
+        { x: 1070, y: 470, w: 690, h: 250, railing: true },
+        { x: 1250, y: 355, w: 185, h: 24 },
+        // Raised stone/rope cave bridge unlocked by Capstan #5
+        { x: 1760, y: 490, w: 190, h: 26, style: 'bridge', linkedCapstan: 'cap5', startY: 615, targetY: 490 },
+        // Treasure Cave Boss Arena!
+        { x: 1950, y: 490, w: 1230, h: 230, style: 'rock' },
+        // High ledges in boss arena to dodge charges & reach Coin 24
+        { x: 2140, y: 385, w: 150, h: 24, style: 'rock' },
+        { x: 2410, y: 385, w: 170, h: 24, style: 'rock' }
+      ],
+      ropes: [
+        { x: 1290, y: 355, h: 115 },
+        { x: 2175, y: 385, h: 105 },
+        { x: 2450, y: 385, h: 105 }
+      ],
+      coins: [
+        { id: 21, x: 405, y: 455 },
+        { id: 22, x: 917, y: 382 },
+        { id: 23, x: 1345, y: 312 },
+        { id: 24, x: 2495, y: 340 },
+        { id: 25, x: 2860, y: 440 }
+      ],
+      keys: [],
+      doors: [
+        // Gate before boss arena (linked to Capstan #5)
+        { x: 1975, y: 382, w: 28, h: 108, kind: 'gate', linkedCapstan: 'cap5' },
+        // Gate guarding the Legendary Treasure Chest (opens when Captain Blacktide is defeated!)
+        { x: 2790, y: 368, w: 30, h: 122, kind: 'gate', linkedBoss: true }
+      ],
+      capstans: [
+        {
+          id: 'cap5',
+          x: 1605,
+          y: 470,
+          anchorX: 1850,
+          anchorTopY: 465,
+          anchorBotY: 655,
+          duration: 2.3,
+          theme: 'sunny'
+        }
+      ],
+      boss: {
+        x: 2480,
+        y: 382,
+        w: 64,
+        h: 108,
+        hp: 4,
+        maxHp: 4,
+        arenaMinX: 2040,
+        arenaMaxX: 2710,
+        floorY: 490
+      },
+      barrels: [
+        { x: 470, y: 492, minX: 190, maxX: 510, speed: 145, r: 17 }
+      ],
+      fallingCrates: [
+        { x: 1420, y: 120, w: 46, h: 46, startY: 120, floorY: 424, triggerX: 1420, interval: 3.6 }
+      ],
+      ghosts: [],
+      traps: [
+        { kind: 'spikes', x: 2345, y: 470, w: 68, h: 20 }
+      ],
+      decor: [
+        { kind: 'palm', x: 150, y: 510 },
+        { kind: 'palm', x: 460, y: 510 },
+        { kind: 'mast', x: 1380, y: 470, h: 370, flag: true },
+        { kind: 'caveArch', x: 2020, y: 490, w: 1120 },
+        { kind: 'lantern', x: 2210, y: 260 },
+        { kind: 'lantern', x: 2560, y: 260 },
+        { kind: 'lantern', x: 2980, y: 310 }
+      ]
+    }
+  ];
+
+  window.GAME_LEVELS = LEVELS;
+})();
