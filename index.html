@@ -56,3 +56,35 @@
     <!-- Subtle on-screen hint toast (e.g. missing coins / checkpoint / capstan) -->
     <div id="hud-toast" class="hud-toast hidden"></div>
 
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+      <div class="touch-group touch-left">
+        <button id="touch-btn-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+        <button id="touch-btn-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-group touch-right">
+        <button id="touch-btn-interact" class="touch-btn touch-interact" type="button" aria-label="Interact">E</button>
+        <button id="touch-btn-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">▲</button>
+      </div>
+    </div>
+
+    <!-- Screen: Main Menu -->
+    <div id="screen-menu" class="overlay-screen menu-screen">
+      <div class="menu-card">
+        <div class="menu-crest" aria-hidden="true">⚓</div>
+        <h1 class="game-title">GALLEON CAPSTAN</h1>
+        <div class="game-subtitle">THE LOST PIRATE TREASURE</div>
+        <div class="menu-progress-strip">
+          <span class="coin-icon" aria-hidden="true"></span>
+          <span id="menu-progress-text">COINS: 0 / 25 · 0 / 5 LEVELS</span>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary" type="button">⚔ PLAY</button>
+          <button id="btn-levels" class="btn" type="button">🗺 LEVEL SELECT</button>
+          <button id="btn-instructions" class="btn" type="button">📜 INSTRUCTIONS</button>
+          <button id="btn-settings" class="btn" type="button">⚙ SETTINGS</button>
+          <button id="btn-exit" class="btn btn-subtle" type="button">⚓ EXIT</button>
+        </div>
+      </div>
+    </div>
+
