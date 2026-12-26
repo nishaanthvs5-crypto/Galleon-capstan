@@ -178,3 +178,93 @@
       </div>
     </div>
 
+    <!-- Screen: Exit -->
+    <div id="screen-exit" class="overlay-screen hidden">
+      <div class="panel-card">
+        <div class="menu-crest" aria-hidden="true">⚓</div>
+        <h2>FAIR WINDS, PIRATE!</h2>
+        <p class="exit-copy">Your progress and collected coins have been safely stowed in the captain's logbook.</p>
+        <div class="panel-actions">
+          <button id="btn-exit-return" class="btn btn-primary" type="button">RETURN TO GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: Pause -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>GAME PAUSED</h2>
+          <div class="panel-sub" id="pause-level-label">Level 1 · The Galleon Deck</div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary" type="button">▶ RESUME</button>
+          <button id="btn-pause-restart" class="btn" type="button">↻ RESTART LEVEL</button>
+          <button id="btn-pause-menu" class="btn btn-subtle" type="button">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: Level Victory / Grand Victory -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="panel-card panel-wide victory-card">
+        <div class="victory-banner" id="victory-banner">★ LEVEL COMPLETE ★</div>
+        <h2 id="victory-title">CONGRATULATIONS!</h2>
+        <p id="victory-subtitle" class="victory-sub">You lifted the anchor and sailed onward!</p>
+        <div class="victory-stats">
+          <div class="stat-box">
+            <div class="stat-label">LEVEL COINS</div>
+            <div class="stat-value" id="victory-level-coins">5 / 5</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">TOTAL COINS</div>
+            <div class="stat-value" id="victory-total-coins">5 / 25</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">TIME</div>
+            <div class="stat-value" id="victory-time">0:42</div>
+          </div>
+        </div>
+        <div class="victory-status-row" id="victory-status-row"></div>
+        <div class="panel-actions">
+          <button id="btn-victory-next" class="btn btn-primary" type="button">NEXT LEVEL →</button>
+          <button id="btn-victory-replay" class="btn" type="button">↻ REPLAY LEVEL</button>
+          <button id="btn-victory-menu" class="btn btn-subtle" type="button">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: Game Over -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="panel-card gameover-card">
+        <div class="gameover-skull" aria-hidden="true">☠</div>
+        <h2>LOST AT SEA</h2>
+        <p id="gameover-reason" class="gameover-sub">The ocean claimed your strength, matey.</p>
+        <div class="victory-stats compact">
+          <div class="stat-box">
+            <div class="stat-label">LEVEL COINS</div>
+            <div class="stat-value" id="gameover-level-coins">0 / 5</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">TOTAL COINS</div>
+            <div class="stat-value" id="gameover-total-coins">0 / 25</div>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-try-again" class="btn btn-primary" type="button">↺ TRY AGAIN</button>
+          <button id="btn-go-restart" class="btn" type="button">↻ RESTART LEVEL</button>
+          <button id="btn-go-menu" class="btn btn-subtle" type="button">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (classic script order for zero-build offline/file:// compatibility) -->
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
