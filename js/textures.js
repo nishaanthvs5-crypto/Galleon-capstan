@@ -1103,3 +1103,404 @@
     }
   }
 
+  // ==================== TREASURE CHEST (Level 5 Goal!) ====================
+  function drawTreasureChest(ctx, ch, time, nearPlayer) {
+    ctx.save();
+    const x = ch.x;
+    const y = ch.y;
+    const w = 74;
+    const h = 48;
+
+    // Golden god rays when opened or ready
+    if (ch.opened || nearPlayer) {
+      const rayAlpha = ch.opened ? 0.35 : 0.14;
+      ctx.save();
+      ctx.translate(x, y - 16);
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 6 + Math.sin(time + i) * 0.02);
+        ctx.fillStyle = `rgba(255, 224, 96, ${rayAlpha})`;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-14, -120);
+        ctx.lineTo(14, -120);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Chest base
+    const grad = ctx.createLinearGradient(x - w / 2, y - h, x + w / 2, y);
+    grad.addColorStop(0, '#9c5a22');
+    grad.addColorStop(1, '#4c260a');
+    drawRoundedRect(ctx, x - w / 2, y - h * 0.65, w, h * 0.65, 6);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#ffd447';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Overflowing gold mound inside if opened
+    if (ch.openAmt > 0.05) {
+      ctx.fillStyle = '#ffd447';
+      ctx.beginPath();
+      ctx.ellipse(x, y - h * 0.64, w * 0.42, 14 * ch.openAmt, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#ff5782';
+      ctx.beginPath(); ctx.arc(x - 10, y - h * 0.68, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#52e8ff';
+      ctx.beginPath(); ctx.arc(x + 12, y - h * 0.69, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Hinged lid
+    ctx.save();
+    ctx.translate(x - w / 2, y - h * 0.65);
+    ctx.rotate(-ch.openAmt * 1.15);
+    const lidGrad = ctx.createLinearGradient(0, -24, 0, 0);
+    lidGrad.addColorStop(0, '#b56d2c');
+    lidGrad.addColorStop(1, '#61330f');
+    drawRoundedRect(ctx, 0, -22, w, 24, 9);
+    ctx.fillStyle = lidGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#ffd447';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // Center clasp
+    ctx.fillStyle = '#ffd447';
+    ctx.strokeStyle = '#5e3c05';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, x - 9, y - h * 0.68, 18, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    if (nearPlayer && !ch.opened) {
+      const bob = Math.sin(time * 6) * 3;
+      ctx.fillStyle = 'rgba(28, 16, 7, 0.95)';
+      ctx.strokeStyle = '#ffd447';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, x - 62, y - 92 + bob, 124, 28, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffd447';
+      ctx.font = 'bold 12px Trebuchet MS, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('[E] OPEN TREASURE', x, y - 78 + bob);
+    }
+    ctx.restore();
+  }
+
+  // ==================== EXIT PORTAL / GANGPLANK ARCH ====================
+  function drawExit(ctx, ex, ready, time) {
+    ctx.save();
+    const x = ex.x;
+    const y = ex.y;
+    const bob = Math.sin(time * 3.5) * 4;
+
+    // Glow pillar behind ship wheel / archway
+    const glow = ctx.createRadialGradient(x, y - 40, 8, x, y - 40, 62);
+    glow.addColorStop(0, ready ? 'rgba(92, 255, 168, 0.5)' : 'rgba(255, 200, 90, 0.28)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y - 40, 62, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wooden arch posts
+    ctx.fillStyle = '#5e3819';
+    ctx.strokeStyle = '#1d0f05';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x - 34, y - 82, 10, 82);
+    ctx.strokeRect(x - 34, y - 82, 10, 82);
+    ctx.fillRect(x + 24, y - 82, 10, 82);
+    ctx.strokeRect(x + 24, y - 82, 10, 82);
+    drawRoundedRect(ctx, x - 40, y - 92, 80, 14, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spinning golden ship's wheel inside exit
+    ctx.save();
+    ctx.translate(x, y - 42);
+    ctx.rotate(time * (ready ? 1.4 : 0.35));
+    ctx.strokeStyle = ready ? '#ffd447' : '#9c7d48';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 27, Math.sin(a) * 27);
+      ctx.stroke();
+    }
+    ctx.fillStyle = ready ? '#57f29d' : '#c99b52';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Label banner
+    ctx.fillStyle = 'rgba(25, 14, 6, 0.9)';
+    ctx.strokeStyle = ready ? '#57f29d' : '#ffd447';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, x - 42, y - 122 + bob, 84, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ready ? '#57f29d' : '#ffd447';
+    ctx.font = 'bold 11px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ready ? 'EXIT ★' : 'NEED 5 COINS', x, y - 111 + bob);
+    ctx.restore();
+  }
+
+  // ==================== MAIN PIRATE CHARACTER (All 8+ Animations!) ====================
+  function drawPirate(ctx, p, time) {
+    ctx.save();
+    const cx = p.x + p.w / 2;
+    const by = p.y + p.h;
+
+    // Ground shadow
+    if (p.onGround) {
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx, by, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Hurt blink
+    if (p.invuln > 0 && Math.floor(time * 18) % 2 === 0 && p.anim !== 'victory') {
+      ctx.globalAlpha = 0.55;
+    }
+
+    ctx.translate(cx, by);
+
+    // Squash & stretch for jump/land/victory
+    let scaleX = 1;
+    let scaleY = 1;
+    if (p.anim === 'land') {
+      scaleX = 1.2;
+      scaleY = 0.82;
+    } else if (p.anim === 'jump') {
+      scaleX = 0.9;
+      scaleY = 1.12;
+    } else if (p.anim === 'coin') {
+      scaleX = 1.06;
+      scaleY = 1.06;
+    }
+
+    const facing = p.facing || 1;
+    ctx.scale(facing * scaleX, scaleY);
+
+    const t = p.animTime || time;
+    let lean = 0;
+    let bobY = 0;
+    let legL = 0;
+    let legR = 0;
+    let armL = 0;
+    let armR = 0;
+
+    if (p.anim === 'walk') {
+      legL = Math.sin(t * 11) * 10;
+      legR = -legL;
+      armL = -Math.sin(t * 11) * 0.55;
+      armR = -armL;
+      bobY = -Math.abs(Math.sin(t * 11)) * 3;
+      lean = 0.06;
+    } else if (p.anim === 'run') {
+      legL = Math.sin(t * 16) * 14;
+      legR = -legL;
+      armL = -Math.sin(t * 16) * 0.9;
+      armR = -armL;
+      bobY = -Math.abs(Math.sin(t * 16)) * 4.5;
+      lean = 0.16;
+    } else if (p.anim === 'jump') {
+      legL = -6;
+      legR = 8;
+      armL = -1.2;
+      armR = -1.45;
+    } else if (p.anim === 'climb') {
+      legL = Math.sin(t * 10) * 6;
+      legR = -legL;
+      armL = -2.0 + Math.sin(t * 10) * 0.55;
+      armR = -2.0 - Math.sin(t * 10) * 0.55;
+    } else if (p.anim === 'push') {
+      legL = Math.sin(t * 9) * 8;
+      legR = -legL;
+      armL = -0.85;
+      armR = -0.95;
+      lean = 0.28;
+      bobY = -Math.abs(Math.sin(t * 9)) * 2;
+    } else if (p.anim === 'coin') {
+      armR = -2.5;
+      armL = -0.8;
+      bobY = -Math.sin(Math.min(1, p.coinAnimTimer / 0.35) * Math.PI) * 8;
+    } else if (p.anim === 'hurt') {
+      lean = -0.3;
+      armL = -1.1;
+      armR = 0.8;
+      bobY = -4;
+    } else if (p.anim === 'victory') {
+      bobY = -Math.abs(Math.sin(t * 7)) * 12;
+      armR = -2.55 + Math.sin(t * 9) * 0.2;
+      armL = -2.1;
+    } else {
+      // Idle breathing
+      bobY = Math.sin(t * 3.2) * 1.4;
+      armL = Math.sin(t * 2.4) * 0.08;
+      armR = -armL;
+    }
+
+    ctx.translate(0, bobY);
+    ctx.rotate(lean);
+
+    // Back arm
+    ctx.save();
+    ctx.translate(-6, -32);
+    ctx.rotate(armL);
+    ctx.fillStyle = '#f2e8d5';
+    ctx.strokeStyle = '#241409';
+    ctx.lineWidth = 1.8;
+    drawRoundedRect(ctx, -4, 0, 8, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f2be91';
+    ctx.beginPath(); ctx.arc(0, 17, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Boots & legs
+    ctx.fillStyle = '#2f1e14';
+    ctx.strokeStyle = '#140b06';
+    ctx.lineWidth = 1.8;
+    drawRoundedRect(ctx, -10 + legL * 0.65, -18, 9, 18, 3);
+    ctx.fill(); ctx.stroke();
+    drawRoundedRect(ctx, 2 + legR * 0.65, -18, 9, 18, 3);
+    ctx.fill(); ctx.stroke();
+
+    // Navy trousers
+    ctx.fillStyle = '#233b59';
+    drawRoundedRect(ctx, -11, -24, 22, 11, 3);
+    ctx.fill(); ctx.stroke();
+
+    // Pirate waistcoat + cream shirt
+    ctx.fillStyle = '#f7efe0';
+    drawRoundedRect(ctx, -11, -40, 22, 19, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1e6e8c';
+    ctx.fillRect(-11, -39, 8, 17);
+    ctx.fillRect(3, -39, 8, 17);
+    // Red waist sash
+    ctx.fillStyle = '#cf3229';
+    ctx.fillRect(-11, -26, 22, 5);
+    ctx.fillRect(-15, -24, 6, 9);
+
+    // Head
+    ctx.fillStyle = '#f2be91';
+    ctx.strokeStyle = '#2d1a0d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -48, 11.5, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Flowing red bandana tails
+    const wave = Math.sin(time * 8 + (p.anim === 'run' ? 2 : 0)) * 4;
+    ctx.fillStyle = '#d9382e';
+    ctx.beginPath();
+    ctx.moveTo(-10, -52);
+    ctx.quadraticCurveTo(-20, -50 + wave, -24, -44 + wave);
+    ctx.lineTo(-18, -44 + wave * 0.6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eyes & expression
+    if (p.anim === 'hurt') {
+      ctx.strokeStyle = '#1d1007';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -51); ctx.lineTo(6, -47);
+      ctx.moveTo(6, -51); ctx.lineTo(2, -47);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#1c120b';
+      ctx.beginPath();
+      ctx.arc(4.5, -49, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(5.2, -49.7, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Smile / grin
+    ctx.strokeStyle = '#5c2d19';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (p.anim === 'hurt') {
+      ctx.arc(3, -42, 3, Math.PI, 0);
+    } else {
+      ctx.arc(3, -44.5, 3.2, 0.1, Math.PI - 0.1);
+    }
+    ctx.stroke();
+
+    // Pirate bandana headband + Tricorne hat
+    ctx.fillStyle = '#d9382e';
+    ctx.fillRect(-11.5, -56, 23, 5);
+    ctx.fillStyle = '#241a15';
+    ctx.strokeStyle = '#d4a448';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-18, -54);
+    ctx.quadraticCurveTo(0, -71, 18, -54);
+    ctx.quadraticCurveTo(0, -50, -18, -54);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Little gold button emblem on hat
+    ctx.fillStyle = '#ffd447';
+    ctx.beginPath(); ctx.arc(1, -59, 2.6, 0, Math.PI * 2); ctx.fill();
+
+    // Front arm (+ raised cutlass during victory!)
+    ctx.save();
+    ctx.translate(6, -32);
+    ctx.rotate(armR);
+    ctx.fillStyle = '#f2e8d5';
+    ctx.strokeStyle = '#241409';
+    ctx.lineWidth = 1.8;
+    drawRoundedRect(ctx, -4, 0, 8, 16, 4);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2be91';
+    ctx.beginPath(); ctx.arc(0, 17, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    if (p.anim === 'victory') {
+      ctx.strokeStyle = '#e6f0f5';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 17);
+      ctx.quadraticCurveTo(4, 34, -2, 42);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.Art = {
+    drawRoundedRect,
+    drawPlatform,
+    drawRope,
+    drawCoin,
+    drawCapstan,
+    drawKey,
+    drawDoor,
+    drawTrap,
+    drawBarrel,
+    drawFallingCrate,
+    drawGhost,
+    drawBoss,
+    drawTreasureChest,
+    drawExit,
+    drawPirate
+  };
+})();
