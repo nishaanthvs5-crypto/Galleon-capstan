@@ -771,3 +771,374 @@
       }
     }
 
+    updateEnemiesAndTraps(dt) {
+      const p = this.player;
+      const pr = { x: p.x + 5, y: p.y + 6, w: p.w - 10, h: p.h - 10 };
+
+      // Rolling barrels
+      const allBarrels = this.barrels.concat(this.bossBarrels);
+      for (let i = allBarrels.length - 1; i >= 0; i--) {
+        const b = allBarrels[i];
+        b.x += b.vx * dt;
+        b.angle += (b.vx / (b.r || 17)) * dt;
+        if (b.isBossBarrel) {
+          b.life -= dt;
+          if (b.life <= 0) {
+            this.bossBarrels.splice(this.bossBarrels.indexOf(b), 1);
+            continue;
+          }
+        } else {
+          if (b.x < b.minX) { b.x = b.minX; b.vx = Math.abs(b.speed); }
+          if (b.x > b.maxX) { b.x = b.maxX; b.vx = -Math.abs(b.speed); }
+        }
+        if (this.circleRectHit(b.x, b.y, b.r - 3, pr)) {
+          this.damagePlayer(1, 'Flattened by a rolling barrel!');
+        }
+      }
+
+      // Falling crates (telegraphed shake before dropping)
+      for (const fc of this.fallingCrates) {
+        if (fc.state === 'idle') {
+          fc.timer -= dt;
+          if (fc.timer <= 0) {
+            fc.state = 'warn';
+            fc.timer = 0.72;
+          }
+        } else if (fc.state === 'warn') {
+          fc.timer -= dt;
+          if (fc.timer <= 0) {
+            fc.state = 'fall';
+            fc.vy = 110;
+          }
+        } else if (fc.state === 'fall') {
+          fc.vy += 980 * dt;
+          fc.y += fc.vy * dt;
+          if (this.rectsOverlap(pr, fc)) {
+            this.damagePlayer(1, 'Struck by a falling cargo crate!');
+          }
+          if (fc.y >= fc.floorY) {
+            fc.y = fc.floorY;
+            fc.state = 'rest';
+            fc.timer = 0.65;
+            this.spawnBurst(fc.x + fc.w / 2, fc.y + fc.h, '#c4a072', 8, 120);
+          }
+        } else if (fc.state === 'rest') {
+          fc.timer -= dt;
+          if (fc.timer <= 0) {
+            fc.y = fc.startY;
+            fc.vy = 0;
+            fc.state = 'idle';
+            fc.timer = fc.interval || 2.8;
+          }
+        }
+      }
+
+      // Ghost Pirates
+      for (const g of this.ghosts) {
+        g.x += g.vx * dt;
+        if (g.x < g.minX) { g.x = g.minX; g.vx = Math.abs(g.vx); }
+        if (g.x > g.maxX) { g.x = g.maxX; g.vx = -Math.abs(g.vx); }
+        const gy = g.y + Math.sin(this.time * 3.8 + g.phase) * 7;
+        if (this.circleRectHit(g.x, gy, 18, pr)) {
+          this.damagePlayer(1, 'Caught by a cursed Ghost Pirate!');
+        }
+      }
+
+      // Traps (spikes, moving saw blades, swinging pendulums)
+      for (const t of this.traps) {
+        if (t.kind === 'spikes') {
+          if (this.rectsOverlap(pr, { x: t.x + 4, y: t.y + 4, w: t.w - 8, h: t.h - 4 })) {
+            this.damagePlayer(1, 'Watch out for ship spikes!');
+          }
+        } else if (t.kind === 'blade') {
+          t.cx = t.baseX + Math.sin(this.time * (t.speed || 2)) * (t.moveX || 80);
+          t.cy = t.baseY;
+          if (this.circleRectHit(t.cx, t.cy, t.r - 3, pr)) {
+            this.damagePlayer(1, 'Sliced by a spinning cargo trap!');
+          }
+        } else if (t.kind === 'pendulum') {
+          t.angle = Math.sin(this.time * (t.speed || 2)) * (t.maxAngle || 0.7);
+          t.bobX = t.pivotX + Math.sin(t.angle) * t.length;
+          t.bobY = t.pivotY + Math.cos(t.angle) * t.length;
+          if (this.circleRectHit(t.bobX, t.bobY, 20, pr)) {
+            this.damagePlayer(1, 'Hit by a swinging anchor blade!');
+          }
+        }
+      }
+    }
+
+    updateBoss(dt) {
+      const boss = this.boss;
+      if (!boss || boss.defeated) return;
+      const p = this.player;
+
+      if (boss.invuln > 0) boss.invuln = Math.max(0, boss.invuln - dt);
+
+      // Activate boss once player enters treasure cave arena
+      if (!boss.activated && p.x > boss.arenaMinX - 80) {
+        boss.activated = true;
+        if (this.cb.onToast) this.cb.onToast('CAPTAIN BLACKTIDE: "Arr! No one takes me treasure!"', 2.8);
+      }
+      if (!boss.activated) return;
+
+      boss.stateTimer -= dt;
+
+      if (boss.state === 'patrol') {
+        const dirToPlayer = p.x < boss.x ? -1 : 1;
+        boss.facing = dirToPlayer;
+        boss.x += dirToPlayer * 62 * dt;
+        if (boss.stateTimer <= 0) {
+          boss.state = 'windup';
+          boss.stateTimer = 0.78;
+          // Phase 2 (<=2 HP): toss a rolling barrel!
+          if (boss.hp <= 2) {
+            this.bossBarrels.push({
+              x: boss.x + boss.w / 2,
+              y: boss.floorY - 17,
+              vx: boss.facing * 235,
+              speed: 235,
+              r: 17,
+              angle: 0,
+              life: 3.0,
+              isBossBarrel: true
+            });
+          }
+        }
+      } else if (boss.state === 'windup') {
+        if (boss.stateTimer <= 0) {
+          boss.state = 'charge';
+          boss.vx = boss.facing * (boss.hp <= 2 ? 320 : 265);
+          boss.stateTimer = 1.65;
+        }
+      } else if (boss.state === 'charge') {
+        boss.x += boss.vx * dt;
+        if (boss.x <= boss.arenaMinX || boss.x + boss.w >= boss.arenaMaxX || boss.stateTimer <= 0) {
+          boss.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - boss.w, boss.x));
+          boss.state = 'dizzy';
+          boss.stateTimer = 2.35;
+          this.shake = 8;
+          if (window.Sound) window.Sound.playLand();
+          this.spawnBurst(boss.x + boss.w / 2, boss.y + 20, '#ffe26a', 8, 120);
+        }
+      } else if (boss.state === 'dizzy') {
+        if (boss.stateTimer <= 0) {
+          boss.state = 'patrol';
+          boss.stateTimer = 1.2;
+        }
+      }
+
+      // Clamp boss inside arena
+      boss.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - boss.w, boss.x));
+
+      // Player vs Boss collision (head stomp check!)
+      const pr = { x: p.x + 4, y: p.y + 4, w: p.w - 8, h: p.h - 6 };
+      const br = { x: boss.x + 6, y: boss.y + 6, w: boss.w - 12, h: boss.h - 8 };
+      if (this.rectsOverlap(pr, br)) {
+        const stomping = p.vy > 0 && p.y + p.h < boss.y + 46;
+        if (stomping && boss.invuln <= 0) {
+          boss.hp--;
+          boss.invuln = 0.85;
+          boss.state = 'patrol';
+          boss.stateTimer = 1.1;
+          p.vy = -490;
+          this.shake = 12;
+          if (window.Sound) window.Sound.playBossHit();
+          this.spawnBurst(boss.x + boss.w / 2, boss.y + 18, '#ffd447', 16, 210);
+          this.addFloat(boss.x + boss.w / 2, boss.y - 16, `HIT! (${boss.hp} LEFT)`, '#ff9d5c');
+
+          if (boss.hp <= 0) {
+            boss.defeated = true;
+            this.bossBarrels = [];
+            this.shake = 16;
+            if (window.Sound) window.Sound.playAnchorLock();
+            this.spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ffd447', 34, 280);
+            this.addFloat(boss.x + boss.w / 2, boss.y - 20, 'CAPTAIN DEFEATED!', '#57f29d');
+            for (const d of this.doors) {
+              if (d.linkedBoss) d.opening = true;
+            }
+            if (this.cb.onToast) this.cb.onToast('Victory! Grab the final coin & open the Legendary Chest!', 3.2);
+          }
+        } else if (!stomping) {
+          this.damagePlayer(1, 'Struck by Captain Blacktide!');
+        }
+      }
+    }
+
+    updateCheckpoints() {
+      const p = this.player;
+      for (const cp of this.checkpoints) {
+        if (cp.activated) continue;
+        if (Math.abs(p.x + p.w / 2 - cp.x) < 42 && Math.abs(p.y + p.h - cp.y) < 70) {
+          cp.activated = true;
+          this.activeCheckpoint = { x: cp.x - 16, y: cp.y - 58 };
+          this.spawnBurst(cp.x, cp.y - 45, '#ffd447', 10, 110);
+          this.addFloat(cp.x, cp.y - 78, 'CHECKPOINT!', '#ffe899');
+        }
+      }
+    }
+
+    getLevelCoinCount() {
+      return this.coins.filter(c => c.collected).length;
+    }
+
+    updateChestAndExit(dt) {
+      const p = this.player;
+      const pcx = p.x + p.w / 2;
+      const pcy = p.y + p.h / 2;
+      const levelCoins = this.getLevelCoinCount();
+
+      // Level 5 Legendary Treasure Chest
+      if (this.chest) {
+        if (this.chest.opened) {
+          this.chest.openAmt = Math.min(1, this.chest.openAmt + dt * 2.2);
+        } else {
+          const dist = Math.hypot(pcx - this.chest.x, pcy - (this.chest.y - 24));
+          if (dist < 85 && this.input.interact) {
+            if (levelCoins < 5) {
+              this.input.interact = false;
+              if (this.cb.onToast) this.cb.onToast(`Find all 5 coins in this level first! (${levelCoins}/5)`, 2.2);
+            } else {
+              this.chest.opened = true;
+              this.shake = 10;
+              if (window.Sound) window.Sound.playChestOpen();
+              this.spawnBurst(this.chest.x, this.chest.y - 30, '#ffd447', 38, 280);
+              this.finishLevel();
+            }
+          }
+        }
+      }
+
+      // Standard Exit Portal (Levels 1-4)
+      if (this.exit) {
+        const dist = Math.hypot(pcx - this.exit.x, pcy - (this.exit.y - 38));
+        if (dist < 56) {
+          if (levelCoins >= 5) {
+            this.finishLevel();
+          } else if (!this.exitWarned) {
+            this.exitWarned = true;
+            if (this.cb.onToast) this.cb.onToast(`Collect all 5 golden coins to sail onward! (${levelCoins}/5)`, 2.4);
+          }
+        } else if (dist > 110) {
+          this.exitWarned = false;
+        }
+      }
+    }
+
+    finishLevel() {
+      if (this.mode !== 'playing') return;
+      this.mode = 'victory';
+      window.GameStorage.completeLevel(this.level.num, this.elapsed);
+      if (window.Sound) window.Sound.playVictory();
+      this.spawnBurst(this.player.x + 16, this.player.y, '#ffd447', 30, 260);
+      this.emitHud();
+      if (this.cb.onVictory) {
+        this.cb.onVictory({
+          level: this.level,
+          levelCoins: this.getLevelCoinCount(),
+          totalCoins: window.GameStorage.getTotalCoins(),
+          elapsed: this.elapsed
+        });
+      }
+    }
+
+    damagePlayer(amount, reason, respawnAtCheckpoint = false) {
+      const p = this.player;
+      if (p.invuln > 0 && !respawnAtCheckpoint) return;
+
+      p.hp = Math.max(0, p.hp - amount);
+      p.invuln = 1.35;
+      p.hurtTimer = 0.35;
+      p.vy = -340;
+      p.vx = -p.facing * 180;
+      this.shake = 9;
+      if (window.Sound && !respawnAtCheckpoint) window.Sound.playHurt();
+      this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff6152', 12, 160);
+
+      if (p.hp <= 0) {
+        this.mode = 'gameover';
+        if (window.Sound) window.Sound.playGameOver();
+        this.emitHud();
+        if (this.cb.onGameOver) {
+          this.cb.onGameOver({
+            reason,
+            levelCoins: this.getLevelCoinCount(),
+            totalCoins: window.GameStorage.getTotalCoins()
+          });
+        }
+        return;
+      }
+
+      if (respawnAtCheckpoint) {
+        p.x = this.activeCheckpoint.x;
+        p.y = this.activeCheckpoint.y;
+        p.vx = 0;
+        p.vy = 0;
+        p.climbing = false;
+      }
+    }
+
+    spawnBurst(x, y, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = speed * (0.35 + Math.random() * 0.75);
+        this.particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 45,
+          r: 2.5 + Math.random() * 3.5,
+          color,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9
+        });
+      }
+    }
+
+    addFloat(x, y, text, color) {
+      this.floats.push({ x, y, text, color, life: 1.25, maxLife: 1.25 });
+    }
+
+    updateParticles(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 420 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+      for (let i = this.floats.length - 1; i >= 0; i--) {
+        const fl = this.floats[i];
+        fl.y -= 36 * dt;
+        fl.life -= dt;
+        if (fl.life <= 0) this.floats.splice(i, 1);
+      }
+    }
+
+    rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    circleRectHit(cx, cy, r, rect) {
+      const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+      const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+      const dx = cx - nx;
+      const dy = cy - ny;
+      return dx * dx + dy * dy <= r * r;
+    }
+
+    emitHud() {
+      if (!this.cb.onHud) return;
+      this.cb.onHud({
+        levelNum: this.level ? this.level.num : 1,
+        levelName: this.level ? this.level.name : '',
+        totalCoins: window.GameStorage.getTotalCoins(),
+        levelCoins: this.coins.map(c => c.collected),
+        hp: this.player.hp,
+        maxHp: this.player.maxHp,
+        keys: this.player.keys,
+        boss: this.boss && this.boss.activated && !this.boss.defeated
+          ? { hp: this.boss.hp, maxHp: this.boss.maxHp }
+          : null
+      });
+    }
+
